@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Спаси моё сердце от Гринча</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display для заголовков и Montserrat для основного текста -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        /* Классическая тёплая рождественская палитра */
+        :root {
+            --pine-dark: #0f2d21;
+            --pine-mid: #163d2d;
+            --berry-dark: #7a1c1c;
+            --berry-mid: #9e2a2b;
+            --cream: #fdf6e3;
+            --gold: #d4af37;
+            --gold-bright: #f3d778;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at 50% 18%, #1e4f3b 0%, var(--pine-mid) 45%, var(--pine-dark) 100%);
+            color: var(--cream);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .font-serif-title {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        /* Холсты для снега и праздничного салюта */
+        #snowCanvas, #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #snowCanvas {
+            z-index: 1;
+        }
+
+        #confettiCanvas {
+            z-index: 40;
+        }
+
+        /* Индикатор прогресса сверху */
+        .progress-hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 30;
+            padding: 0.75rem 1rem 0.5rem;
+            background: linear-gradient(180deg, rgba(15, 45, 33, 0.92) 0%, rgba(15, 45, 33, 0) 100%);
+            pointer-events: none;
+        }
+
+        .progress-pill {
+            pointer-events: auto;
+            background: rgba(15, 45, 33, 0.72);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .step-badge {
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .step-badge.active {
+            transform: scale(1.18);
+            filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.75));
+        }
+
+        /* Контейнер экранов */
+        .screen {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4.5rem 1.15rem 2rem;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(14px) scale(0.98);
+            transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Стеклянная бордовая карточка с золотой рамкой */
+        .festive-card {
+            background: linear-gradient(145deg, rgba(122, 28, 28, 0.9), rgba(88, 18, 18, 0.94));
+            border: 1.5px solid rgba(212, 175, 55, 0.52);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.48),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Главная кнопка: красная с золотом */
+        .btn-royal {
+            background: linear-gradient(135deg, #b53031 0%, var(--berry-dark) 100%);
+            color: var(--cream);
+            border: 1.5px solid var(--gold);
+            box-shadow: 0 10px 26px rgba(122, 28, 28, 0.55),
+                        0 0 0 1px rgba(212, 175, 55, 0.2),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-royal:active {
+            transform: scale(0.96);
+            box-shadow: 0 4px 14px rgba(122, 28, 28, 0.4);
+        }
+
+        /* Золотая кнопка */
+        .btn-gold {
+            background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 100%);
+            color: var(--pine-dark);
+            border: 1px solid #fff2b2;
+            box-shadow: 0 10px 26px rgba(212, 175, 55, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-gold:active {
+            transform: scale(0.96);
+        }
+
+        /* =========================================================
+           ЭТАП 1: ИГРА С ГРИНЧЕМ
+        ========================================================= */
+        .game-arena {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 48vh;
+            min-height: 290px;
+            max-height: 400px;
+            background: rgba(10, 32, 23, 0.62);
+            border: 2px dashed rgba(212, 175, 55, 0.5);
+            border-radius: 1.5rem;
+            box-shadow: inset 0 6px 24px rgba(0, 0, 0, 0.38);
+            overflow: hidden;
+        }
+
+        #grinchBtn {
+            position: absolute;
+            width: 96px;
+            height: 96px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: left 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        top 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        opacity 0.4s ease;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            padding: 0;
+            touch-action: manipulation;
+        }
+
+        .grinch-wiggle {
+            filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+            animation: wiggle 2.4s ease-in-out infinite;
+        }
+
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-4deg); }
+            50% { transform: rotate(4deg); }
+        }
+
+        @keyframes popPhrase {
+            0% { opacity: 0; transform: translateY(6px) scale(0.94); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .phrase-pop {
+            animation: popPhrase 0.3s ease forwards;
+        }
+
+        /* =========================================================
+           ЭТАП 2: НОВОГОДНИЕ ШКАТУЛКИ
+        ========================================================= */
+        .gift-box {
+            background: linear-gradient(155deg, rgba(158, 42, 43, 0.92), rgba(102, 22, 22, 0.96));
+            border: 1.5px solid rgba(212, 175, 55, 0.55);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        border-color 0.3s ease,
+                        background 0.4s ease;
+            cursor: pointer;
+        }
+
+        .gift-box:hover:not(.opened) {
+            transform: translateY(-3px);
+        }
+
+        .gift-box:active:not(.opened) {
+            transform: scale(0.95);
+        }
+
+        .gift-box.opened {
+            background: linear-gradient(155deg, rgba(22, 61, 45, 0.92), rgba(15, 45, 33, 0.96));
+            border-color: var(--gold-bright);
+            cursor: default;
+        }
+
+        /* =========================================================
+           ЭТАП 3: ЁЛОЧКА С ОГОНЬКАМИ
+        ========================================================= */
+        .tree-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            aspect-ratio: 3 / 3.4;
+            margin: 0 auto;
+            transition: filter 0.6s ease;
+        }
+
+        .tree-wrapper.glowing {
+            filter: drop-shadow(0 0 28px rgba(243, 215, 120, 0.72));
+        }
+
+        .tree-light-btn {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(253, 246, 227, 0.55);
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.25) 0%, rgba(15, 45, 33, 0.75) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.12);
+            animation: softPulse 2s ease-in-out infinite;
+            z-index: 6;
+        }
+
+        .tree-light-btn.lit {
+            background: radial-gradient(circle, #fff8d6 0%, #f3d778 48%, #d4af37 100%);
+            border-color: #ffffff;
+            box-shadow: 0 0 18px 6px rgba(243, 215, 120, 0.85),
+                        0 0 36px 10px rgba(212, 175, 55, 0.45);
+            transform: translate(-50%, -50%) scale(1.18);
+            animation: none;
+            cursor: default;
+        }
+
+        @keyframes softPulse {
+            0%, 100% { box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.18); }
+            50% { box-shadow: 0 0 12px 4px rgba(243, 215, 120, 0.45); }
+        }
+
+        /* =========================================================
+           ФИНАЛЬНЫЙ ЭКРАН: СВИТОК И КУПОНЫ
+        ========================================================= */
+        .big-heart-glow {
+            animation: heartbeat 1.45s ease-in-out infinite;
+            filter: drop-shadow(0 0 24px rgba(225, 29, 72, 0.8));
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.12); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.08); }
+            60% { transform: scale(1); }
+        }
+
+        .scroll-paper {
+            background: linear-gradient(180deg, #fdf6e3 0%, #f7ebd0 100%);
+            color: #2b1d14;
+            border: 2px solid var(--gold);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45),
+                        inset 0 0 28px rgba(212, 175, 55, 0.18);
+        }
+
+        .coupon-card {
+            background: linear-gradient(135deg, rgba(122, 28, 28, 0.94), rgba(85, 18, 18, 0.96));
+            border: 1.5px dashed var(--gold);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.25s ease, border-color 0.3s ease;
+            cursor: pointer;
+        }
+
+        .coupon-card:active {
+            transform: scale(0.98);
+        }
+
+        .coupon-stamp {
+            opacity: 0;
+            transform: scale(0.6) rotate(-12deg);
+            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .coupon-card.activated {
+            border-style: solid;
+            border-color: var(--gold-bright);
+            background: linear-gradient(135deg, rgba(22, 61, 45, 0.96), rgba(15, 45, 33, 0.98));
+        }
+
+        .coupon-card.activated .coupon-stamp {
+            opacity: 1;
+            transform: scale(1) rotate(-4deg);
+        }
+
+        .reveal-box {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.7s ease, opacity 0.6s ease;
+        }
+
+        .reveal-box.open {
+            max-height: 900px;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Фоновый снег -->
+    <canvas id="snowCanvas"></canvas>
+    <!-- Праздничный салют из золотых искорок, снежинок и сердечек -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- НЕНАВЯЗЧИВЫЙ ИНДИКАТОР ПРОГРЕССА СВЕРХУ -->
+    <header id="progressHud" class="progress-hud hidden">
+        <div class="progress-pill rounded-full px-4 py-1.5 mx-auto w-fit flex items-center gap-3">
+            <span id="stageText" class="text-xs font-semibold tracking-wide text-[#fdf6e3]/90 uppercase">
+                Этап 1 из 4
+            </span>
+            <div class="flex items-center gap-1.5 text-sm">
+                <span id="badge1" class="step-badge active" title="Гринч">🔒</span>
+                <span id="badge2" class="step-badge opacity-45" title="Шкатулки">🔒</span>
+                <span id="badge3" class="step-badge opacity-45" title="Ёлочка">🔒</span>
+                <span id="badge4" class="step-badge opacity-45" title="Сердце">🤍</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ЭКРАН 1: ВСТУПЛЕНИЕ (ПРЕДЫСТОРИЯ) -->
+    <section id="screenIntro" class="screen active">
+        <div class="festive-card rounded-3xl p-7 sm:p-9 max-w-md w-full text-center relative">
+            <div class="text-3xl mb-3" aria-hidden="true">✨🎄✨</div>
+
+            <h1 class="font-serif-title text-3xl sm:text-4xl font-bold leading-snug mb-4" style="color: var(--gold-bright);">
+                Осторожно! Срочная новогодняя новость 🎄
+            </h1>
+
+            <p class="text-sm sm:text-base leading-relaxed mb-7 text-[#fdf6e3]/95">
+                Пока часы готовились пробить полночь, кое-кто очень зелёный и вредный пробрался под ёлку, украл моё сердце и спрятал его за тремя новогодними печатями. Поможешь его вернуть до наступления 2027 года?
+            </p>
+
+            <button id="btnStartQuest" class="btn-royal w-full py-4 px-6 rounded-2xl text-base sm:text-lg font-bold tracking-wide cursor-pointer">
+                Отправиться на спасение! ✨
+            </button>
+        </div>
+    </section>
+
+    <!-- ЭКРАН 2: ИСПЫТАНИЕ 1 — «ДОГНАТЬ ГРИНЧА» -->
+    <section id="screenStage1" class="screen">
+        <div class="w-full max-w-md flex flex-col items-center gap-3">
+            <div class="text-center">
+                <h2 class="font-serif-title text-3xl font-bold mb-1" style="color: var(--gold-bright);">
+                    Догнать Гринча
+                </h2>
+                <p class="text-xs sm:text-sm text-[#fdf6e3]/80">
+                    Поймай его 7 раз, чтобы забрать Первый Золотой Ключ!
+                </p>
+            </div>
+
+            <!-- Полоска усталости Гринча -->
+            <div class="w-full max-w-[360px] bg-black/30 rounded-full p-1 border border-[#d4af37]/40">
+                <div class="flex items-center justify-between px-2.5 mb-1 text-[11px] font-semibold text-[#fdf6e3]/85">
+                    <span>Усталость Гринча</span>
+                    <span id="grinchCountText">0 / 7</span>
+                </div>
+                <div class="w-full h-2.5 bg-black/40 rounded-full overflow-hidden">
+                    <div id="grinchFatigueBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, #9e2a2b, #d4af37, #f3d778);"></div>
+                </div>
+            </div>
+
+            <!-- Облачко с репликой Гринча -->
+            <div class="h-10 flex items-center justify-center">
+                <div id="grinchSpeech" class="bg-[#fdf6e3] text-[#163d2d] text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-lg border border-[#d4af37] relative">
+                    Попробуй поймай меня! 😼
+                </div>
+            </div>
+
+            <!-- Игровое поле -->
+            <div id="gameArena" class="game-arena">
+                <button id="grinchBtn" aria-label="Поймать Гринча">
+                    <!-- Выразительный SVG Гринча с красным мешком -->
+                    <svg class="grinch-wiggle w-full h-full" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Красный мешок за спиной -->
+                        <path d="M84 52 C112 52 122 86 108 106 C98 118 76 114 70 100 C66 88 72 56 84 52 Z" fill="#9e2a2b" stroke="#5c1111" stroke-width="2.5"/>
+                        <path d="M80 54 L94 46 L96 56 Z" fill="#9e2a2b" stroke="#5c1111" stroke-width="2"/>
+                        <path d="M78 58 Q88 64 98 58" fill="none" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Золотое сердечко выглядывает из мешка -->
+                        <path d="M98 46 C98 42 92 42 92 46 C92 50 98 53 98 53 C98 53 104 50 104 46 C104 42 98 42 98 46 Z" fill="#e11d48" stroke="#fdf6e3" stroke-width="1.5"/>
+
+                        <!-- Пушистое зелёное лицо Гринча -->
+                        <path d="M56 34 C32 34 18 52 20 74 C21 90 34 106 56 106 C78 106 90 90 92 74 C94 52 80 34 56 34 Z" fill="#5aa832" stroke="#265211" stroke-width="3"/>
+                        <!-- Пучки меха по бокам -->
+                        <path d="M20 70 L10 68 L18 78 L11 86 L24 86" fill="#5aa832" stroke="#265211" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M90 70 L100 68 L92 78 L99 86 L86 86" fill="#5aa832" stroke="#265211" stroke-width="2.5" stroke-linejoin="round"/>
+
+                        <!-- Шапка Санты -->
+                        <path d="M24 47 C28 18 58 10 82 28 C86 32 90 38 92 44 C82 40 70 38 56 38 C42 38 32 42 24 47 Z" fill="#9e2a2b" stroke="#5c1111" stroke-width="2.5"/>
+                        <circle cx="93" cy="46" r="7.5" fill="#fdf6e3" stroke="#d9d2c5" stroke-width="2"/>
+                        <rect x="20" y="39" width="70" height="13" rx="6.5" fill="#fdf6e3" stroke="#d9d2c5" stroke-width="2"/>
+
+                        <!-- Хитрые брови и глаза -->
+                        <path d="M32 60 L50 66" stroke="#1e420e" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M80 60 L62 66" stroke="#1e420e" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="42" cy="70" rx="6.5" ry="5" fill="#f7e34f" stroke="#1e420e" stroke-width="2"/>
+                        <ellipse cx="70" cy="70" rx="6.5" ry="5" fill="#f7e34f" stroke="#1e420e" stroke-width="2"/>
+                        <circle cx="43" cy="70" r="2.2" fill="#181818"/>
+                        <circle cx="69" cy="70" r="2.2" fill="#181818"/>
+                        <!-- Озорная ухмылка -->
+                        <path d="M32 86 Q56 101 80 83" fill="none" stroke="#1b3a0d" stroke-width="3.5" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Первый Золотой Ключ (появляется после 7 поимок) -->
+            <div id="key1Container" class="hidden w-full max-w-[360px] mt-1">
+                <button id="btnToStage2" class="btn-gold w-full py-3.5 px-5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer">
+                    <span>🗝️</span>
+                    <span>Забрать Первый Ключ и идти дальше</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ЭКРАН 3: ИСПЫТАНИЕ 2 — «ОТКРОЙ НОВОГОДНИЕ ШКАТУЛКИ» -->
+    <section id="screenStage2" class="screen">
+        <div class="w-full max-w-md flex flex-col items-center gap-4 text-center">
+            <div>
+                <h2 class="font-serif-title text-3xl font-bold mb-1" style="color: var(--gold-bright);">
+                    Новогодние шкатулки
+                </h2>
+                <p class="text-xs sm:text-sm text-[#fdf6e3]/85">
+                    Гринч спрятал Второй Ключ в одной из них. Открой все 4 шкатулки, чтобы прочитать каждое послание!
+                </p>
+            </div>
+
+            <!-- Сетка 2x2 со шкатулками -->
+            <div id="boxesGrid" class="grid grid-cols-2 gap-3.5 w-full">
+                <!-- Генерируется скриптом для чистоты и надёжного сброса -->
+            </div>
+
+            <!-- Кнопка перехода к 3-му испытанию -->
+            <div id="key2Container" class="hidden w-full mt-1">
+                <button id="btnToStage3" class="btn-gold w-full py-3.5 px-5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer">
+                    <span>🗝️</span>
+                    <span>Забрать Второй Ключ и идти дальше</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ЭКРАН 4: ИСПЫТАНИЕ 3 — «СОБЕРИ ТЕПЛО ДЛЯ СЕРДЦА» -->
+    <section id="screenStage3" class="screen">
+        <div class="w-full max-w-md flex flex-col items-center gap-3 text-center">
+            <div>
+                <h2 class="font-serif-title text-3xl font-bold mb-1" style="color: var(--gold-bright);">
+                    Собери тепло для сердца
+                </h2>
+                <p class="text-xs sm:text-sm text-[#fdf6e3]/85">
+                    Зажги все 5 погасших огоньков на ёлке (<span id="lightsCounter">0</span> / 5)
+                </p>
+            </div>
+
+            <!-- Интерактивная ёлочка -->
+            <div id="treeWrapper" class="tree-wrapper">
+                <!-- Стилизованная SVG-ёлочка -->
+                <svg class="w-full h-full" viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Звезда на макушке -->
+                    <path d="M150 10 L158 31 L180 31 L162 44 L169 65 L150 52 L131 65 L138 44 L120 31 L142 31 Z" fill="#f3d778" stroke="#d4af37" stroke-width="2"/>
+                    <!-- Ярусы ёлки -->
+                    <path d="M150 48 L88 132 L212 132 Z" fill="#1e563e" stroke="#d4af37" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M150 96 L64 202 L236 202 Z" fill="#184733" stroke="#d4af37" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M150 156 L38 278 L262 278 Z" fill="#133a29" stroke="#d4af37" stroke-width="1.5" stroke-linejoin="round"/>
+                    <!-- Ствол -->
+                    <rect x="130" y="278" width="40" height="42" rx="6" fill="#5c3621" stroke="#3b2012" stroke-width="2"/>
+                    <!-- Золотые гирлянды -->
+                    <path d="M108 112 Q150 132 192 112" fill="none" stroke="rgba(243,215,120,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
+                    <path d="M84 180 Q150 206 216 180" fill="none" stroke="rgba(243,215,120,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
+                    <path d="M62 252 Q150 282 238 252" fill="none" stroke="rgba(243,215,120,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
+                </svg>
+
+                <!-- 5 интерактивных огоньков -->
+                <button class="tree-light-btn" data-index="0" style="left: 50%; top: 30%;" aria-label="Зажечь огонёк 1">
+                    <span class="text-base">⭐</span>
+                </button>
+                <button class="tree-light-btn" data-index="1" style="left: 36%; top: 49%;" aria-label="Зажечь огонёк 2">
+                    <span class="text-base">✨</span>
+                </button>
+                <button class="tree-light-btn" data-index="2" style="left: 64%; top: 51%;" aria-label="Зажечь огонёк 3">
+                    <span class="text-base">✨</span>
+                </button>
+                <button class="tree-light-btn" data-index="3" style="left: 30%; top: 71%;" aria-label="Зажечь огонёк 4">
+                    <span class="text-base">💫</span>
+                </button>
+                <button class="tree-light-btn" data-index="4" style="left: 69%; top: 72%;" aria-label="Зажечь огонёк 5">
+                    <span class="text-base">💫</span>
+                </button>
+            </div>
+
+            <!-- Карточка с обещаниями на 2027 год -->
+            <div class="w-full festive-card rounded-2xl p-3.5 min-h-[76px] flex flex-col items-center justify-center">
+                <p id="promiseDisplay" class="text-sm font-medium text-[#fdf6e3] leading-snug">
+                    Нажимай на звёздочки на ёлке, чтобы открыть мои обещания на 2027 год ✨
+                </p>
+                <div id="promiseTags" class="flex flex-wrap justify-center gap-1.5 mt-2"></div>
+            </div>
+
+            <!-- Кнопка финала -->
+            <div id="finalUnlockContainer" class="hidden w-full mt-1">
+                <button id="btnToFinal" class="btn-royal w-full py-4 px-6 rounded-2xl text-base sm:text-lg font-bold tracking-wide cursor-pointer">
+                    Забрать моё сердце ❤️
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ЭКРАН 5: ФИНАЛЬНОЕ ПРИЗНАНИЕ И КУПОНЫ -->
+    <section id="screenFinal" class="screen">
+        <div class="w-full max-w-md flex flex-col items-center gap-4 pb-8">
+            <!-- Огромное сияющее бьющееся сердце -->
+            <div class="flex justify-center">
+                <svg class="big-heart-glow w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 24 24" fill="#e11d48" stroke="#f3d778" stroke-width="0.9">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </div>
+
+            <!-- Новогодний свиток с нежным признанием -->
+            <article class="scroll-paper rounded-3xl p-6 sm:p-7 w-full text-center relative">
+                <div class="text-xs font-bold uppercase tracking-widest text-[#7a1c1c] mb-2">
+                    🎄 С Новым 2027 годом 🎄
+                </div>
+                <h2 class="font-serif-title text-2xl sm:text-3xl font-bold text-[#7a1c1c] mb-3">
+                    Ты спасла его!
+                </h2>
+                <p class="text-sm sm:text-[15px] leading-relaxed font-medium text-[#3b281c] whitespace-pre-line">Ты спасла его! Как и спасаешь каждый мой день.
+
+Я безумно тебя люблю. Спасибо тебе за этот год, за твою теплоту, нежность и за то, что ты просто есть.
+
+Пусть в этом году нас ещё разделяет растояние  и экраны, но я всем сердцем мечтаю и верю, что все будущие Новые года мы будем встречать уже рядом — обнимая друг друга по-настоящему, под одной ёлкой.
+
+С Новым 2027 годом, моя любимая! ❤️</p>
+            </article>
+
+            <!-- Кнопка раскрытия купонов -->
+            <button id="btnToggleCoupons" class="btn-gold w-full py-3.5 px-6 rounded-2xl text-base font-bold cursor-pointer">
+                Открыть ещё один секрет 🎁
+            </button>
+
+            <!-- Скрытый блок с 3 купонами на 2027 год -->
+            <div id="couponsReveal" class="reveal-box w-full">
+                <div class="text-center mb-3">
+                    <h3 class="font-serif-title text-2xl font-bold" style="color: var(--gold-bright);">
+                        Новогодние купоны на 2027 год
+                    </h3>
+                    <p class="text-xs text-[#fdf6e3]/80">
+                        Нажми на каждый купон, чтобы сохранить его в сердечке ✨
+                    </p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <div class="coupon-card rounded-2xl p-4 text-left" data-coupon="0">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#f3d778]">Купон №1</span>
+                                <p class="text-sm font-semibold text-[#fdf6e3] mt-0.5 leading-snug">
+                                    Киновечер на твой выбор (даже самый страшный или самый милый фильм)
+                                </p>
+                            </div>
+                            <span class="text-xl shrink-0">🎬</span>
+                        </div>
+                        <div class="coupon-stamp mt-2 inline-block bg-[#f3d778] text-[#0f2d21] text-[11px] font-bold px-3 py-1 rounded-full shadow">
+                            Сохранено в сердечке ✨
+                        </div>
+                    </div>
+
+                    <div class="coupon-card rounded-2xl p-4 text-left" data-coupon="1">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#f3d778]">Купон №2</span>
+                                <p class="text-sm font-semibold text-[#fdf6e3] mt-0.5 leading-snug">
+                                    Вечер без споров — ты права во всём
+                                </p>
+                            </div>
+                            <span class="text-xl shrink-0">👑</span>
+                        </div>
+                        <div class="coupon-stamp mt-2 inline-block bg-[#f3d778] text-[#0f2d21] text-[11px] font-bold px-3 py-1 rounded-full shadow">
+                            Сохранено в сердечке ✨
+                        </div>
+                    </div>
+
+                    <div class="coupon-card rounded-2xl p-4 text-left" data-coupon="2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#f3d778]">Купон №3</span>
+                                <p class="text-sm font-semibold text-[#fdf6e3] mt-0.5 leading-snug">
+                                    Любое маленькое желание в 2027 году
+                                </p>
+                            </div>
+                            <span class="text-xl shrink-0">🪄</span>
+                        </div>
+                        <div class="coupon-stamp mt-2 inline-block bg-[#f3d778] text-[#0f2d21] text-[11px] font-bold px-3 py-1 rounded-full shadow">
+                            Сохранено в сердечке ✨
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопка перезапуска -->
+            <button id="btnReplay" class="mt-2 px-6 py-2.5 rounded-full text-sm font-semibold border border-[#d4af37]/60 text-[#f3d778] bg-black/25 hover:bg-black/40 active:scale-95 transition cursor-pointer">
+                Сыграть ещё раз ↻
+            </button>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            /* =========================================================
+               1. ОБЩАЯ НАВИГАЦИЯ И ИНДИКАТОР ПРОГРЕССА
+            ========================================================= */
+            const screens = {
+                intro: document.getElementById('screenIntro'),
+                stage1: document.getElementById('screenStage1'),
+                stage2: document.getElementById('screenStage2'),
+                stage3: document.getElementById('screenStage3'),
+                final: document.getElementById('screenFinal')
+            };
+
+            const progressHud = document.getElementById('progressHud');
+            const stageText = document.getElementById('stageText');
+            const badges = [
+                document.getElementById('badge1'),
+                document.getElementById('badge2'),
+                document.getElementById('badge3'),
+                document.getElementById('badge4')
+            ];
+
+            function goToScreen(key) {
+                Object.values(screens).forEach(s => s.classList.remove('active'));
+                screens[key].classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (key === 'intro') {
+                    progressHud.classList.add('hidden');
+                } else {
+                    progressHud.classList.remove('hidden');
+                }
+
+                if (key === 'stage1') updateProgress(1);
+                if (key === 'stage2') updateProgress(2);
+                if (key === 'stage3') updateProgress(3);
+                if (key === 'final') updateProgress(4);
+            }
+
+            function updateProgress(step) {
+                stageText.textContent = `Этап ${step} из 4`;
+                badges.forEach((b, idx) => {
+                    b.classList.remove('active', 'opacity-45');
+                    if (idx < 3) {
+                        if (idx < step - 1) {
+                            b.textContent = '🗝️';
+                        } else if (idx === step - 1) {
+                            b.textContent = '🔓';
+                            b.classList.add('active');
+                        } else {
+                            b.textContent = '🔒';
+                            b.classList.add('opacity-45');
+                        }
+                    } else {
+                        if (step === 4) {
+                            b.textContent = '❤️';
+                            b.classList.add('active');
+                        } else {
+                            b.textContent = '🤍';
+                            b.classList.add('opacity-45');
+                        }
+                    }
+                });
+            }
+
+            /* =========================================================
+               2. ЭТАП 1: «ДОГНАТЬ ГРИНЧА» (7 ПОИМОК)
+            ========================================================= */
+            const grinchBtn = document.getElementById('grinchBtn');
+            const gameArena = document.getElementById('gameArena');
+            const grinchSpeech = document.getElementById('grinchSpeech');
+            const grinchFatigueBar = document.getElementById('grinchFatigueBar');
+            const grinchCountText = document.getElementById('grinchCountText');
+            const key1Container = document.getElementById('key1Container');
+
+            const GRINCH_MAX_HITS = 7;
+            const grinchPhrases = [
+                'Не поймаешь!',
+                'Ой, моё сердце… то есть ТВОЁ!',
+                'Ладно, быстрее!',
+                'Эй, это нечестно!',
+                'Я уже почти запыхался!',
+                'Сдаюсь… ладно, нет!',
+                'Ура, ты поймала меня!'
+            ];
+
+            let grinchHits = 0;
+
+            function moveGrinch() {
+                const rect = gameArena.getBoundingClientRect();
+                const size = grinchBtn.offsetWidth || 96;
+                const pad = 10;
+                const minX = size / 2 + pad;
+                const maxX = Math.max(minX + 12, rect.width - size / 2 - pad);
+                const minY = size / 2 + pad;
+                const maxY = Math.max(minY + 12, rect.height - size / 2 - pad);
+
+                grinchBtn.style.left = `${minX + Math.random() * (maxX - minX)}px`;
+                grinchBtn.style.top = `${minY + Math.random() * (maxY - minY)}px`;
+            }
+
+            function setGrinchPhrase(text) {
+                grinchSpeech.classList.remove('phrase-pop');
+                void grinchSpeech.offsetWidth;
+                grinchSpeech.textContent = text;
+                grinchSpeech.classList.add('phrase-pop');
+            }
+
+            function resetStage1() {
+                grinchHits = 0;
+                grinchFatigueBar.style.width = '0%';
+                grinchCountText.textContent = `0 / ${GRINCH_MAX_HITS}`;
+                grinchSpeech.textContent = 'Попробуй поймай меня! 😼';
+                grinchBtn.style.left = '50%';
+                grinchBtn.style.top = '50%';
+                grinchBtn.style.opacity = '1';
+                grinchBtn.disabled = false;
+                key1Container.classList.add('hidden');
+            }
+
+            grinchBtn.addEventListener('click', () => {
+                if (grinchHits >= GRINCH_MAX_HITS) return;
+                grinchHits += 1;
+
+                const percent = Math.round((grinchHits / GRINCH_MAX_HITS) * 100);
+                grinchFatigueBar.style.width = `${percent}%`;
+                grinchCountText.textContent = `${grinchHits} / ${GRINCH_MAX_HITS}`;
+                setGrinchPhrase(grinchPhrases[grinchHits - 1]);
+
+                if (grinchHits < GRINCH_MAX_HITS) {
+                    moveGrinch();
+                } else {
+                    grinchBtn.disabled = true;
+                    grinchBtn.style.opacity = '0.45';
+                    key1Container.classList.remove('hidden');
+                }
+            });
+
+            /* =========================================================
+               3. ЭТАП 2: «ОТКРОЙ НОВОГОДНИЕ ШКАТУЛКИ»
+            ========================================================= */
+            const boxesGrid = document.getElementById('boxesGrid');
+            const key2Container = document.getElementById('key2Container');
+
+            const boxMessages = [
+                'Самой нежной улыбке этого года ✨',
+                'Тому, с кем даже просто молчать — уютно 💫',
+                'Моему главному чуду 2026 года ❄️'
+            ];
+
+            let boxesOpened = 0;
+
+            function buildBoxes() {
+                boxesGrid.innerHTML = '';
+                boxesOpened = 0;
+                key2Container.classList.add('hidden');
+
+                const colors = ['🎀', '🎁', '💝', '🎄'];
+                for (let i = 0; i < 4; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'gift-box rounded-2xl p-4 min-h-[138px] flex flex-col items-center justify-center text-center';
+                    btn.innerHTML = `
+                        <span class="text-4xl mb-2">${colors[i]}</span>
+                        <span class="text-xs font-semibold text-[#f3d778] uppercase tracking-wide">Открыть</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        if (btn.classList.contains('opened')) return;
+                        btn.classList.add('opened');
+                        boxesOpened += 1;
+
+                        if (boxesOpened < 4) {
+                            const msg = boxMessages[boxesOpened - 1];
+                            btn.innerHTML = `
+                                <span class="text-xl mb-1.5">💌</span>
+                                <p class="text-xs font-medium text-[#fdf6e3] leading-snug">${msg}</p>
+                            `;
+                        } else {
+                            btn.innerHTML = `
+                                <span class="text-3xl mb-1.5">🗝️</span>
+                                <p class="text-xs font-bold text-[#f3d778] leading-snug">Второй Золотой Ключ найден!</p>
+                            `;
+                            key2Container.classList.remove('hidden');
+                        }
+                    });
+                    boxesGrid.appendChild(btn);
+                }
+            }
+
+            /* =========================================================
+               4. ЭТАП 3: «СОБЕРИ ТЕПЛО ДЛЯ СЕРДЦА» (ЁЛОЧНЫЕ ОГОНЬКИ)
+            ========================================================= */
+            const treeWrapper = document.getElementById('treeWrapper');
+            const lightBtns = document.querySelectorAll('.tree-light-btn');
+            const lightsCounter = document.getElementById('lightsCounter');
+            const promiseDisplay = document.getElementById('promiseDisplay');
+            const promiseTags = document.getElementById('promiseTags');
+            const finalUnlockContainer = document.getElementById('finalUnlockContainer');
+
+            const promisesList = [
+                'Больше общих вечеров',
+                'Всегда быть на твоей стороне',
+                'Радовать тебя даже без повода',
+                'Смеяться вместе до слёз',
+                'Быть рядом по-настоящему'
+            ];
+
+            let litCount = 0;
+
+            function resetStage3() {
+                litCount = 0;
+                lightsCounter.textContent = '0';
+                treeWrapper.classList.remove('glowing');
+                promiseDisplay.textContent = 'Нажимай на звёздочки на ёлке, чтобы открыть мои обещания на 2027 год ✨';
+                promiseTags.innerHTML = '';
+                finalUnlockContainer.classList.add('hidden');
+                lightBtns.forEach(btn => btn.classList.remove('lit'));
+            }
+
+            lightBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.classList.contains('lit')) return;
+                    btn.classList.add('lit');
+                    const promiseText = promisesList[litCount];
+                    litCount += 1;
+
+                    lightsCounter.textContent = String(litCount);
+                    promiseDisplay.textContent = `«${promiseText}»`;
+
+                    const tag = document.createElement('span');
+                    tag.className = 'text-[10px] font-semibold bg-[#f3d778]/20 border border-[#f3d778]/50 text-[#f3d778] px-2.5 py-0.5 rounded-full';
+                    tag.textContent = `✓ ${promiseText}`;
+                    promiseTags.appendChild(tag);
+
+                    if (litCount === 5) {
+                        treeWrapper.classList.add('glowing');
+                        finalUnlockContainer.classList.remove('hidden');
+                    }
+                });
+            });
+
+            /* =========================================================
+               5. ФИНАЛЬНЫЙ ЭКРАН: КУПОНЫ И КНОПКИ ПЕРЕХОДОВ
+            ========================================================= */
+            const btnToggleCoupons = document.getElementById('btnToggleCoupons');
+            const couponsReveal = document.getElementById('couponsReveal');
+            const couponCards = document.querySelectorAll('.coupon-card');
+
+            btnToggleCoupons.addEventListener('click', () => {
+                couponsReveal.classList.add('open');
+                btnToggleCoupons.classList.add('hidden');
+                setTimeout(() => {
+                    couponsReveal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 150);
+            });
+
+            couponCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    card.classList.add('activated');
+                });
+            });
+
+            document.getElementById('btnStartQuest').addEventListener('click', () => {
+                resetStage1();
+                goToScreen('stage1');
+            });
+
+            document.getElementById('btnToStage2').addEventListener('click', () => {
+                buildBoxes();
+                goToScreen('stage2');
+            });
+
+            document.getElementById('btnToStage3').addEventListener('click', () => {
+                resetStage3();
+                goToScreen('stage3');
+            });
+
+            document.getElementById('btnToFinal').addEventListener('click', () => {
+                goToScreen('final');
+                startConfetti();
+            });
+
+            document.getElementById('btnReplay').addEventListener('click', () => {
+                stopConfetti();
+                couponsReveal.classList.remove('open');
+                btnToggleCoupons.classList.remove('hidden');
+                couponCards.forEach(c => c.classList.remove('activated'));
+                resetStage1();
+                buildBoxes();
+                resetStage3();
+                goToScreen('intro');
+            });
+
+            /* =========================================================
+               6. ФОНОВЫЙ СНЕГ С РАЗНОЙ ГЛУБИНОЙ (CANVAS)
+            ========================================================= */
+            const snowCanvas = document.getElementById('snowCanvas');
+            const snowCtx = snowCanvas.getContext('2d');
+            let snowflakes = [];
+
+            function resizeCanvas(canvas) {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = window.innerWidth * dpr;
+                canvas.height = window.innerHeight * dpr;
+                canvas.style.width = `${window.innerWidth}px`;
+                canvas.style.height = `${window.innerHeight}px`;
+                canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function initSnow() {
+                resizeCanvas(snowCanvas);
+                const count = Math.min(80, Math.floor(window.innerWidth / 6));
+                snowflakes = Array.from({ length: count }, () => {
+                    const depth = 0.4 + Math.random() * 0.8;
+                    return {
+                        x: Math.random() * window.innerWidth,
+                        y: Math.random() * window.innerHeight,
+                        r: 1.2 + depth * 2.6,
+                        speedY: 0.35 + depth * 0.85,
+                        drift: (Math.random() - 0.5) * 0.4,
+                        opacity: 0.25 + depth * 0.5
+                    };
+                });
+            }
+
+            function drawSnow() {
+                snowCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                for (let f of snowflakes) {
+                    snowCtx.beginPath();
+                    snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    snowCtx.fillStyle = `rgba(253, 246, 227, ${f.opacity})`;
+                    snowCtx.fill();
+
+                    f.y += f.speedY;
+                    f.x += f.drift + Math.sin(f.y * 0.012) * 0.28;
+
+                    if (f.y > window.innerHeight + 6) {
+                        f.y = -6;
+                        f.x = Math.random() * window.innerWidth;
+                    }
+                    if (f.x > window.innerWidth + 6) f.x = -6;
+                    if (f.x < -6) f.x = window.innerWidth + 6;
+                }
+                requestAnimationFrame(drawSnow);
+            }
+
+            /* =========================================================
+               7. ПРАЗДНИЧНЫЙ САЛЮТ ИЗ ИСКОРОК, СНЕЖИНОК И СЕРДЕЧЕК
+            ========================================================= */
+            const confettiCanvas = document.getElementById('confettiCanvas');
+            const confettiCtx = confettiCanvas.getContext('2d');
+            let particles = [];
+            let confettiActive = false;
+            let confettiAnimId = null;
+
+            function drawHeart(ctx, x, y, size, color) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(size / 14, size / 14);
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(0, 4);
+                ctx.bezierCurveTo(0, 0, -7, 0, -7, 4.5);
+                ctx.bezierCurveTo(-7, 9, 0, 12, 0, 14);
+                ctx.bezierCurveTo(0, 12, 7, 9, 7, 4.5);
+                ctx.bezierCurveTo(7, 0, 0, 0, 0, 4);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function spawnBurst(count) {
+                const palette = ['#f3d778', '#d4af37', '#e11d48', '#fb7185', '#fdf6e3'];
+                for (let i = 0; i < count; i++) {
+                    const roll = Math.random();
+                    const type = roll < 0.35 ? 'heart' : roll < 0.65 ? 'spark' : 'flake';
+                    particles.push({
+                        x: window.innerWidth / 2 + (Math.random() - 0.5) * 160,
+                        y: window.innerHeight * 0.35,
+                        vx: (Math.random() - 0.5) * 11,
+                        vy: -4 - Math.random() * 8,
+                        gravity: 0.14 + Math.random() * 0.08,
+                        size: type === 'heart' ? 10 + Math.random() * 7 : 5 + Math.random() * 5,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.18,
+                        type,
+                        life: 1
+                    });
+                }
+            }
+
+            function animateConfetti() {
+                if (!confettiActive && particles.length === 0) {
+                    confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                    return;
+                }
+                confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                particles = particles.filter(p => p.life > 0 && p.y < window.innerHeight + 30);
+
+                for (let p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.vx *= 0.99;
+                    p.rotation += p.rotSpeed;
+                    p.life -= 0.0055;
+
+                    confettiCtx.globalAlpha = Math.max(0, p.life);
+                    if (p.type === 'heart') {
+                        drawHeart(confettiCtx, p.x, p.y, p.size, p.color);
+                    } else if (p.type === 'flake') {
+                        confettiCtx.beginPath();
+                        confettiCtx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
+                        confettiCtx.fillStyle = '#fdf6e3';
+                        confettiCtx.fill();
+                    } else {
+                        confettiCtx.save();
+                        confettiCtx.translate(p.x, p.y);
+                        confettiCtx.rotate(p.rotation);
+                        confettiCtx.fillStyle = p.color;
+                        confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                        confettiCtx.restore();
+                    }
+                }
+                confettiCtx.globalAlpha = 1;
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            }
+
+            function startConfetti() {
+                resizeCanvas(confettiCanvas);
+                confettiActive = true;
+                particles = [];
+                spawnBurst(95);
+                setTimeout(() => { if (confettiActive) spawnBurst(60); }, 650);
+                setTimeout(() => { if (confettiActive) spawnBurst(50); }, 1350);
+                if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+                animateConfetti();
+            }
+
+            function stopConfetti() {
+                confettiActive = false;
+                particles = [];
+                confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            }
+
+            window.addEventListener('resize', () => {
+                resizeCanvas(snowCanvas);
+                resizeCanvas(confettiCanvas);
+            });
+
+            window.addEventListener('load', () => {
+                initSnow();
+                resizeCanvas(confettiCanvas);
+                drawSnow();
+            });
+        })();
+    </script>
+</body>
+</html>
